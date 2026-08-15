@@ -1,0 +1,19 @@
+# Copy to ~/.config/soryn/config.toml (or set $SORYN_CONFIG).
+# Unknown keys are ignored. CLI flags override this file.
+
+interval = 1.0
+history_size = 60
+
+# insight_hold_samples = 3
+# vram_pressure_pct = 85.0
+# gpu_util_high_pct = 80.0
+
+# theme = "dark"
+# log_path = "soryn.jsonl"
+# prom_file = "/tmp/soryn.prom"
+# vllm_url = "http://127.0.0.1:8000"
+
+# DCGM is adapter-only in 0.1 — leave off unless you inject an impl in tests.
+# dcgm = false
+# dcgm_prof = false
+# prefer_dcgm = false

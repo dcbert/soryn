@@ -1,0 +1,137 @@
+"""Runtime configuration for collection and insight thresholds."""
+
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass, fields, replace
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Config:
+    """Tunable knobs. CLI flags override the optional TOML file."""
+
+    interval: float = 1.0
+    history_size: int = 60
+
+    # Insight thresholds
+    vram_pressure_pct: float = 85.0
+    vram_critical_pct: float = 95.0
+    vram_headroom_pct: float = 70.0
+    gpu_util_high_pct: float = 80.0
+    gpu_util_low_pct: float = 25.0
+    mem_ctrl_high_pct: float = 70.0
+    pcie_util_high_pct: float = 15.0
+    pcie_busy_gbps: float = 0.5
+    imbalance_pct: float = 15.0
+    ram_pressure_pct: float = 90.0
+    ram_rising_bytes: int = 256 * 1024 * 1024
+
+    # Insight v2
+    insight_hold_samples: int = 3
+    insight_clear_samples: int = 2
+    insight_max_overview: int = 3
+    disk_busy_bps: float = 50 * 1024 * 1024
+    cpu_starved_pct: float = 70.0
+    cpu_transfer_pct: float = 50.0
+    link_downshift_min_busy: float = 40.0
+    vram_imbalance_pct: float = 20.0
+    power_imbalance_pct: float = 25.0
+
+    # Phase 3 optional
+    theme: str = "dark"
+    dcgm: bool = False
+    dcgm_prof: bool = False
+    prefer_dcgm: bool = False
+    log_path: str | None = None
+    prom_file: str | None = None
+    vllm_url: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.interval <= 0:
+            raise ValueError("interval must be positive")
+        if self.interval < 0.1:
+            object.__setattr__(self, "interval", 0.1)
+        if self.history_size < 1:
+            raise ValueError("history_size must be >= 1")
+
+
+_CONFIG_TYPES = {f.name: f.type for f in fields(Config)}
+
+
+def default_config_path() -> Path:
+    override = os.environ.get("SORYN_CONFIG")
+    if override:
+        return Path(override)
+    if sys.platform == "win32":
+        root = Path(os.environ.get("APPDATA", Path.home()))
+        return root / "soryn" / "config.toml"
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(xdg) if xdg else Path.home() / ".config"
+    return base / "soryn" / "config.toml"
+
+
+def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:
+    """Load TOML config. Unknown keys are warned and ignored. Missing file is empty."""
+    target = path or default_config_path()
+    if not target.is_file():
+        return Config(), ()
+    raw = target.read_text(encoding="utf-8")
+    data, parse_err = _parse_toml(raw)
+    if parse_err:
+        return Config(), (parse_err,)
+    known = {f.name for f in fields(Config)}
+    warnings: list[str] = []
+    kwargs: dict[str, object] = {}
+    for key, value in data.items():
+        if key not in known:
+            warnings.append(f"unknown config key ignored: {key}")
+            continue
+        try:
+            kwargs[key] = _coerce(key, value)
+        except (TypeError, ValueError) as exc:
+            warnings.append(f"invalid {key}: {exc}")
+    return Config(**kwargs), tuple(warnings)
+
+
+def merge_config(base: Config, **overrides: object) -> Config:
+    """Apply non-None CLI overrides on top of a loaded config."""
+    cleaned = {k: v for k, v in overrides.items() if v is not None}
+    return replace(base, **cleaned) if cleaned else base
+
+
+def _coerce(key: str, value: object) -> object:
+    annotation = str(_CONFIG_TYPES.get(key, ""))
+    if "bool" in annotation and not isinstance(value, bool):
+        if isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered in {"1", "true", "yes", "on"}:
+                return True
+            if lowered in {"0", "false", "no", "off"}:
+                return False
+        raise ValueError(f"expected bool, got {value!r}")
+    if "int" in annotation and "bool" not in annotation and not isinstance(value, bool):
+        return int(value)  # type: ignore[arg-type]
+    if "float" in annotation:
+        return float(value)  # type: ignore[arg-type]
+    if value is None or value == "":
+        return None
+    return value
+
+
+def _parse_toml(text: str) -> tuple[dict[str, object], str | None]:
+    try:
+        import tomllib
+    except ImportError:  # pragma: no cover - 3.10
+        try:
+            import tomli as tomllib  # type: ignore[no-redef]
+        except ImportError:
+            return {}, "tomllib/tomli is not available; cannot read config"
+    try:
+        payload = tomllib.loads(text)
+    except Exception as exc:
+        return {}, f"config parse error: {exc}"
+    if not isinstance(payload, dict):
+        return {}, "config root must be a table"
+    return payload, None
