@@ -204,7 +204,7 @@ UI never says “util” alone. Labels are locked in [glossary.md](glossary.md).
 |--|--|
 | **Source** | GPM 60/61; DCGM PROF; older NVML link counters |
 | **Effectiveness** | High on multi-GPU NVLink boxes |
-| **Utility** | Zero on this 5080; high on DGX-class |
+| **Utility** | Zero on a single-GPU GeForce; high on DGX-class |
 | **Correctness** | Hide the row if unsupported, don’t show 0. |
 | **Phase** | 2 |
 | **Verdict** | **secondary** |

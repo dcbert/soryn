@@ -28,9 +28,13 @@ class Config:
     ram_pressure_pct: float = 90.0
     ram_rising_bytes: int = 256 * 1024 * 1024
 
-    # Insight v2
+    # Insight v2 — confirm, then hold the sentence long enough to read.
     insight_hold_samples: int = 3
-    insight_clear_samples: int = 2
+    insight_clear_samples: int = 5
+    insight_min_display_samples: int = 8
+    insight_min_display_s: float = 8.0
+    insight_clear_s: float = 4.0
+    insight_hysteresis_pct: float = 10.0
     insight_max_overview: int = 3
     disk_busy_bps: float = 50 * 1024 * 1024
     cpu_starved_pct: float = 70.0
@@ -47,6 +51,8 @@ class Config:
     log_path: str | None = None
     prom_file: str | None = None
     vllm_url: str | None = None
+    insight_log: bool = True
+    insight_log_dir: str | None = None
 
     def __post_init__(self) -> None:
         if self.interval <= 0:
@@ -55,6 +61,8 @@ class Config:
             object.__setattr__(self, "interval", 0.1)
         if self.history_size < 1:
             raise ValueError("history_size must be >= 1")
+        if self.insight_log_dir == "":
+            object.__setattr__(self, "insight_log_dir", None)
 
 
 _CONFIG_TYPES = {f.name: f.type for f in fields(Config)}
@@ -70,6 +78,20 @@ def default_config_path() -> Path:
     xdg = os.environ.get("XDG_CONFIG_HOME")
     base = Path(xdg) if xdg else Path.home() / ".config"
     return base / "soryn" / "config.toml"
+
+
+def default_data_dir() -> Path:
+    """XDG data dir (or %APPDATA%\\soryn). Insight journals live under ``insights/``."""
+    if sys.platform == "win32":
+        root = Path(os.environ.get("APPDATA", Path.home()))
+        return root / "soryn"
+    xdg = os.environ.get("XDG_DATA_HOME")
+    base = Path(xdg) if xdg else Path.home() / ".local" / "share"
+    return base / "soryn"
+
+
+def default_insight_dir() -> Path:
+    return default_data_dir() / "insights"
 
 
 def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:

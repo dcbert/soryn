@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from soryn import __version__
-from soryn.config import load_config, merge_config
+from soryn.config import default_insight_dir, load_config, merge_config
 from soryn.formatters import (
     format_bytes,
     format_gbps,
@@ -19,6 +19,7 @@ from soryn.formatters import (
     format_temp,
     format_watts,
 )
+from soryn.journal import read_report
 from soryn.models.metrics import Snapshot
 from soryn.monitor import Monitor
 
@@ -69,6 +70,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Append each snapshot as JSONL.",
     )
     parser.add_argument(
+        "--insight-log",
+        dest="insight_log_dir",
+        metavar="DIR",
+        help="Directory for the insight journal (default: ~/.local/share/soryn/insights).",
+    )
+    parser.add_argument(
+        "--no-insight-log",
+        action="store_true",
+        dest="no_insight_log",
+        help="Do not write the insight journal.",
+    )
+    parser.add_argument(
+        "--report",
+        nargs="?",
+        const="",
+        metavar="FILE",
+        help="Print an insight journal (latest session if FILE is omitted) and exit.",
+    )
+    parser.add_argument(
         "--prom-file",
         dest="prom_file",
         metavar="FILE",
@@ -94,6 +114,15 @@ def main(argv: list[str] | None = None) -> int:
     base, warnings = load_config(Path(args.config_path) if args.config_path else None)
     for warning in warnings:
         print(f"soryn: {warning}", file=sys.stderr)
+    if args.report is not None:
+        root = args.insight_log_dir or base.insight_log_dir or default_insight_dir()
+        try:
+            print(read_report(args.report or None, default_root=root), end="")
+        except FileNotFoundError as exc:
+            print(f"soryn: {exc}", file=sys.stderr)
+            return 1
+        return 0
+
     try:
         config = merge_config(
             base,
@@ -104,16 +133,29 @@ def main(argv: list[str] | None = None) -> int:
             log_path=args.log_path,
             prom_file=args.prom_file,
             vllm_url=args.vllm_url,
+            insight_log=False if args.no_insight_log else (True if args.insight_log_dir else None),
+            insight_log_dir=args.insight_log_dir,
         )
     except ValueError as exc:
         print(f"soryn: {exc}", file=sys.stderr)
         return 2
+
+    # TUI: resolve the XDG default so a session is recorded without extra flags.
+    # --once stays silent unless the user passed --insight-log (script-friendly).
+    if config.insight_log and not config.insight_log_dir:
+        if args.once:
+            config = merge_config(config, insight_log=False)
+        else:
+            config = merge_config(config, insight_log_dir=str(default_insight_dir()))
 
     try:
         monitor = Monitor(config)
     except ValueError as exc:
         print(f"soryn: {exc}", file=sys.stderr)
         return 2
+
+    if monitor.journal is not None:
+        print(f"soryn: insight journal → {monitor.journal.text}", file=sys.stderr)
 
     if args.once:
         with monitor:
@@ -131,6 +173,9 @@ def main(argv: list[str] | None = None) -> int:
     from soryn.app import SorynApp
 
     SorynApp(config, monitor=monitor).run()
+    if monitor.journal is not None:
+        print(f"soryn: insight journal → {monitor.journal.text}", file=sys.stderr)
+        print("       review with:  soryn --report", file=sys.stderr)
     return 0
 
 

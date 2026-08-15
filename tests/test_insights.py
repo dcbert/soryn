@@ -232,3 +232,124 @@ def test_thresholds_come_from_config() -> None:
     snap = make_snapshot(gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
     insights = InsightEngine(cfg).evaluate(snap, (snap,))
     assert "mem_bandwidth_bound" not in codes(insights)
+
+
+def test_insight_stays_visible_long_enough_to_read() -> None:
+    from dataclasses import replace
+
+    cfg = Config(insight_min_display_samples=8, insight_clear_samples=5)
+    engine = InsightEngine(cfg)
+    hot = make_snapshot(gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
+    cold = make_snapshot(gpus=(make_gpu(utilization_gpu=10, utilization_memory=5),))
+    fired = engine.evaluate(hot, (hot,))
+    assert "mem_bandwidth_bound" in codes(fired)
+    msg = next(i.message for i in fired if i.code == "mem_bandwidth_bound")
+    sticky = replace(hot, insights=fired)
+    still = engine.evaluate(cold, (hot, sticky))
+    assert "mem_bandwidth_bound" in codes(still)
+    kept = next(i.message for i in still if i.code == "mem_bandwidth_bound")
+    assert kept == msg
+
+
+def test_insight_sentence_freezes_while_latched() -> None:
+    from dataclasses import replace
+
+    engine = InsightEngine()
+    hot = make_snapshot(gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
+    hotter = make_snapshot(gpus=(make_gpu(utilization_gpu=99, utilization_memory=99),))
+    fired = engine.evaluate(hot, (hot,))
+    msg = next(i.message for i in fired if i.code == "mem_bandwidth_bound")
+    sticky = replace(hot, insights=fired)
+    again = engine.evaluate(hotter, (hot, sticky))
+    kept = next(i.message for i in again if i.code == "mem_bandwidth_bound")
+    assert kept == msg
+    assert "99" not in kept
+
+
+def test_insight_clears_after_dwell_and_hysteresis() -> None:
+    from dataclasses import replace
+
+    cfg = Config(insight_min_display_samples=3, insight_clear_samples=2)
+    engine = InsightEngine(cfg)
+    hot = make_snapshot(gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
+    cold = make_snapshot(gpus=(make_gpu(utilization_gpu=10, utilization_memory=5),))
+    shown = replace(hot, insights=engine.evaluate(hot, (hot,)))
+    s1 = replace(cold, insights=engine.evaluate(cold, (hot, shown)))
+    s2 = replace(cold, insights=engine.evaluate(cold, (shown, s1)))
+    gone = engine.evaluate(cold, (shown, s1, s2))
+    assert "mem_bandwidth_bound" not in codes(gone)
+
+
+def test_insight_dwell_uses_wall_clock_when_timestamps_advance() -> None:
+    from dataclasses import replace
+
+    cfg = Config(
+        insight_min_display_s=8.0,
+        insight_clear_s=4.0,
+        insight_min_display_samples=2,
+        insight_clear_samples=1,
+    )
+    engine = InsightEngine(cfg)
+    t0 = 1_700_000_000.0
+    hot = make_snapshot(timestamp=t0, gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
+    shown = replace(hot, insights=engine.evaluate(hot, (hot,)))
+    hist = [shown]
+    # Three cold seconds is enough to clear on sample counts (clear_samples=1)
+    # but not on wall-clock dwell.
+    for i in range(1, 4):
+        cold = make_snapshot(
+            timestamp=t0 + i,
+            gpus=(make_gpu(utilization_gpu=10, utilization_memory=5),),
+        )
+        insights = engine.evaluate(cold, tuple(hist))
+        assert "mem_bandwidth_bound" in codes(insights)
+        hist.append(replace(cold, insights=insights))
+
+    # After 8 s on screen + 4 s missed, the diagnosis may retire.
+    late_hist = list(hist)
+    for i in range(4, 13):
+        cold = make_snapshot(
+            timestamp=t0 + i,
+            gpus=(make_gpu(utilization_gpu=10, utilization_memory=5),),
+        )
+        insights = engine.evaluate(cold, tuple(late_hist[-8:]))
+        late_hist.append(replace(cold, insights=insights))
+    gone = engine.evaluate(
+        make_snapshot(timestamp=t0 + 13, gpus=(make_gpu(utilization_gpu=10, utilization_memory=5),)),
+        tuple(late_hist[-8:]),
+    )
+    assert "mem_bandwidth_bound" not in codes(gone)
+
+
+def test_schmitt_band_holds_near_threshold() -> None:
+    from dataclasses import replace
+
+    cfg = Config(insight_min_display_s=2.0, insight_clear_s=1.0, insight_hysteresis_pct=10.0)
+    engine = InsightEngine(cfg)
+    t0 = 1_700_000_000.0
+    hot = make_snapshot(timestamp=t0, gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
+    shown = replace(hot, insights=engine.evaluate(hot, (hot,)))
+    # 75/65 is below the enter line (80/70) but inside the 10 pp exit band.
+    hist = [shown]
+    for i in range(1, 6):
+        warm = make_snapshot(
+            timestamp=t0 + i,
+            gpus=(make_gpu(utilization_gpu=75, utilization_memory=65),),
+        )
+        insights = engine.evaluate(warm, tuple(hist))
+        assert "mem_bandwidth_bound" in codes(insights)
+        hist.append(replace(warm, insights=insights))
+
+
+def test_latched_insight_is_not_stolen_by_sibling() -> None:
+    from dataclasses import replace
+
+    engine = InsightEngine()
+    compute = make_snapshot(gpus=(make_gpu(utilization_gpu=90, utilization_memory=20),))
+    shown = replace(compute, insights=engine.evaluate(compute, (compute,)))
+    assert "compute_bound" in codes(shown.insights)
+    jumped = make_snapshot(gpus=(make_gpu(utilization_gpu=90, utilization_memory=85),))
+    mid = replace(jumped, insights=engine.evaluate(jumped, (compute, shown)))
+    still = engine.evaluate(jumped, (shown, mid))
+    assert "compute_bound" in codes(still)
+    assert "mem_bandwidth_bound" not in codes(still)

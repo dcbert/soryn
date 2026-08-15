@@ -5,11 +5,16 @@ interval = 1.0
 history_size = 60
 
 # insight_hold_samples = 3
+# insight_min_display_s = 8.0
+# insight_clear_s = 4.0
+# insight_hysteresis_pct = 10.0
 # vram_pressure_pct = 85.0
 # gpu_util_high_pct = 80.0
 
 # theme = "dark"
 # log_path = "soryn.jsonl"
+# insight_log = true
+# insight_log_dir = "/var/log/soryn/insights"
 # prom_file = "/tmp/soryn.prom"
 # vllm_url = "http://127.0.0.1:8000"
 

@@ -27,15 +27,20 @@ class InsightPanel(Static):
     def __init__(self, **kwargs: object) -> None:
         super().__init__(**kwargs)
         self.border_title = "Insights"
+        self._signature: tuple[tuple[object, ...], ...] | None = None
 
     def update_snapshot(self, snapshot: Snapshot, *, limit: int | None = None) -> None:
         insights = snapshot.insights if limit is None else snapshot.insights[:limit]
+        signature = tuple((i.severity, i.code, i.gpu_index, i.message) for i in insights)
+        if signature == self._signature:
+            return
+        self._signature = signature
         self.update(_render(insights))
 
 
 def _render(insights: tuple[Insight, ...] | list[Insight]) -> RenderableType:
     if not insights:
-        return Text("No issues detected on this sample.", style="dim")
+        return Text("No active diagnosis.", style="dim")
     lines: list[Text] = []
     for insight in insights:
         mark, style = _MARK.get(insight.severity, ("·", "white"))

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
+  GPM 100 ms samples), stay on screen for a wall-clock dwell (~8 s), use
+  a 10 pp Schmitt band so values hovering on a threshold do not flip the
+  diagnosis, and freeze the sentence until it clears. Competing rules
+  cannot steal a slot mid-read.
+- Each TUI session writes an insight journal (`session.txt` + JSONL
+  episodes) under `~/.local/share/soryn/insights/`. `soryn --report`
+  reprints the latest so you can rank what to tune after the run.
+- Public-project files: `CONTRIBUTING.md`, `SECURITY.md`, README
+  screenshots, Ruff on CI.
+
 ## 0.1.0 — 2026-08-15
 
 First public alpha.

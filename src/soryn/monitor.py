@@ -12,6 +12,7 @@ from soryn.collectors.system import SystemCollector
 from soryn.collectors.vllm import VllmCollector
 from soryn.config import Config
 from soryn.export import append_jsonl, write_prom
+from soryn.journal import InsightJournal
 from soryn.merge import merge_dcgm
 from soryn.models.metrics import Snapshot
 
@@ -28,6 +29,7 @@ class Monitor:
         insights: InsightEngine | None = None,
         dcgm: DcgmCollector | None = None,
         vllm: VllmCollector | None = None,
+        journal: InsightJournal | None = None,
     ) -> None:
         self.config = config or Config()
         self._gpu = gpu or NvmlGpuCollector()
@@ -41,6 +43,14 @@ class Monitor:
             self._vllm = VllmCollector(self.config.vllm_url)
         self._history: deque[Snapshot] = deque(maxlen=self.config.history_size)
         self._started = False
+        # Only auto-open a journal when a directory is set. The CLI resolves
+        # the XDG default so unit tests do not write into $HOME.
+        if journal is not None:
+            self._journal = journal
+        elif self.config.insight_log and self.config.insight_log_dir:
+            self._journal = InsightJournal(self.config.insight_log_dir)
+        else:
+            self._journal = None
 
     def start(self) -> None:
         if self._started:
@@ -62,6 +72,9 @@ class Monitor:
             self._dcgm.stop()
         if self._vllm is not None:
             self._vllm.stop()
+        if self._journal is not None:
+            last = self._history[-1] if self._history else None
+            self._journal.close(last)
         self._started = False
 
     def collect(self) -> Snapshot:
@@ -102,6 +115,8 @@ class Monitor:
             app=draft.app,
         )
         self._history.append(snapshot)
+        if self._journal is not None:
+            self._journal.observe(snapshot)
         if self.config.log_path:
             append_jsonl(self.config.log_path, snapshot)
         if self.config.prom_file:
@@ -111,6 +126,10 @@ class Monitor:
     @property
     def history(self) -> tuple[Snapshot, ...]:
         return tuple(self._history)
+
+    @property
+    def journal(self) -> InsightJournal | None:
+        return self._journal
 
     def __enter__(self) -> Monitor:
         self.start()

@@ -15,7 +15,7 @@ A package that can:
 - Print it (`soryn --once`) and paint a first TUI.
 - Survive missing NVML / missing metrics.
 
-It succeeded. Live `--once` on the development RTX 5080 returns driver 610.57.04, CUDA 13.3, VRAM including reserved, PCIe Gen1 (max Gen5 x16) pipe 63.02 GB/s, and attributed PIDs.
+It succeeded. Live `--once` on a GeForce Blackwell workstation returns driver 610.57.04, CUDA 13.3, VRAM including reserved, PCIe Gen1 (max Gen5 x16) pipe 63.02 GB/s, and attributed PIDs.
 
 ---
 
@@ -141,7 +141,7 @@ Not met (by design, later phases): W1 insight honesty, GPM, v2 holds.
 
 ## 9. Open questions Phase 0 must not silently “fix”
 
-- Does GPM work on this RTX 5080? **Probe in Phase 2.** Do not assume from architecture generation.
+- Does GPM work on GeForce Blackwell? **Probe in Phase 2.** Do not assume from architecture generation.
 - Should chrome be hidden or dimmed? **Dim** (product lock).
 - Kill processes? **No.**
 

@@ -11,7 +11,7 @@ Primary sources (retrieved August 2026):
 - nvitop (XuehaiPan), nvtop, gpustat, dgxtop feature sets
 - LLM serving literature: prefill vs decode, KV-cache growth, host–GPU copies as TTFT tax, memory wall
 
-Live calibration on this repo’s development machine: **NVIDIA GeForce RTX 5080**, driver **610.57.04**, CUDA **13.3**, PCIe **max Gen5 x16**, idle current **Gen1/Gen2**, VRAM **~15.9 GiB**.
+Live calibration used a GeForce Blackwell workstation (RTX 5080 class): driver **610.57.04**, CUDA **13.3**, PCIe **max Gen5 x16**, idle current **Gen1/Gen2**, VRAM **~15.9 GiB**.
 
 ---
 
@@ -67,7 +67,7 @@ GPM **DRAM activity** (id 10) and DCGM `DCGM_FI_PROF_DRAM_ACTIVE` are the same i
 | GPM 20 / 21 | Interval between the two GPM samples (≥ 100 ms) | **MiB/s** | Sustained pipe |
 | Derived theoretical | max gen × max width × encoding table | GB/s (SI, payload) | Denominator for % |
 
-Observed on this 5080 at idle: **current Gen1 or Gen2**, **max Gen5 x16**. Using current gen as the denominator would make a 1 GB/s blip look like 25–50% “saturation”. Phase 0 already uses **max device+slot** for theoretical % — keep that.
+Observed on a GeForce Blackwell card at idle: **current Gen1 or Gen2**, **max Gen5 x16**. Using current gen as the denominator would make a 1 GB/s blip look like 25–50% “saturation”. Phase 0 already uses **max device+slot** for theoretical % — keep that.
 
 ASPM downshift while **busy** (GPU busy high, gen still << max) is a different bug: bad slot, bifurcation, or a cable. That is insight `link_downshift` (Phase 2), not the idle case.
 
@@ -80,11 +80,11 @@ Real H2D memcpy typically lands around **70–85%** of payload ceiling (protocol
 Memory-info v1: `used`, `free`, `total`.  
 Memory-info v2 (`nvmlMemory_v2` / `GetMemoryInfo(handle, version)`): adds **reserved**.
 
-On this 5080, v2 reported ~400 MiB reserved while used/free still summed with it. Reserved is **not** offload.
+On that card, v2 reported ~400 MiB reserved while used/free still summed with it. Reserved is **not** offload.
 
 Per-process `usedGpuMemory` can be `0xFFFFFFFFFFFFFFFF` (not available). Treat as `None`, never as 16 EiB.
 
-BAR1 on this card tracked roughly the framebuffer aperture (~16 GiB total). Useful for “is the CPU mapping a lot of GPU memory”, not for offload detection.
+BAR1 on that card tracked roughly the framebuffer aperture (~16 GiB total). Useful for “is the CPU mapping a lot of GPU memory”, not for offload detection.
 
 ### 2.5 GPM — the Phase-0 miss
 
@@ -192,7 +192,7 @@ Host–GPU copies are a documented TTFT killer (weight load, KV fetch). A 32B we
 | Fake MFU / tokens/s | **Refuse** | Trust |
 | Enc/JPG/OFA on overview | **Refuse** | Desktop noise |
 | `perf` IMC bandwidth | **Refuse v1–v3** | Privileges |
-| Theoretical PCIe from **max** link | **Keep (Phase 0)** | ASPM-safe; confirmed on this 5080 |
+| Theoretical PCIe from **max** link | **Keep (Phase 0)** | ASPM-safe; confirmed on GeForce Blackwell |
 
 ---
 

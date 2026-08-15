@@ -26,7 +26,7 @@ DESKTOP_NOISE_NAMES: frozenset[str] = frozenset(
         "code-oss",
         "slack",
         "discord",
-        "qs",  # quickshell / bar — seen on this development box
+        "qs",  # quickshell / status bar
     }
 )
 

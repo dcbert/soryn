@@ -14,7 +14,7 @@ If a number does not help that decision, it is secondary or rejected. See [02-me
 
 ### Primary — workstation / small-lab practitioner
 
-- 1–2 consumer or pro GPUs (this development box: **RTX 5080**, 16 GB, PCIe Gen5 x16, desktop compositor + browser sharing the card).
+- 1–2 consumer or pro GPUs (for example a 16 GB GeForce on PCIe Gen5, with a desktop compositor and browser sharing the card).
 - Runs local LLMs (llama.cpp, vLLM, Ollama, exllama), LoRA / small full-finetunes, and compile/inference experiments.
 - Pain: existing TUIs show “GPU 40%” and leave them to guess *waiting on what*. Desktop PIDs (chrome, Hyprland, kitty) pollute process lists.
 
@@ -47,7 +47,7 @@ If a number does not help that decision, it is secondary or rejected. See [02-me
 
 ### In scope
 
-- Linux primary, Windows secondary.
+- Linux first. Windows uses the same stack (best-effort; CI is Linux).
 - NVIDIA via NVML. Optional NVML GPM (Hopper+ **if the device supports it**). Optional DCGM later.
 - Host CPU, RAM, disk via psutil (the GPU’s waiting room).
 - Multi-GPU as a first-class grid, not “GPU 0 plus an afterthought”.
@@ -73,7 +73,7 @@ If a number does not help that decision, it is secondary or rejected. See [02-me
 
 These are acceptance tests for the *product*, not just the collectors. Every phase that claims “done” must still pass the ones in its scope.
 
-### W1 — Idle desktop (this box)
+### W1 — Idle desktop
 
 **Setup**: compositor + chrome + kitty, no CUDA training/inference.
 
@@ -128,7 +128,7 @@ Density should feel like nvtop. Sentences should feel like a staff engineer on S
 ## 6. Success criteria (product-level)
 
 - A new user on an 80×24 SSH session can complete jobs 1–4 without reading help.
-- W1 never false-positives offload on this development workstation.
+- W1 never false-positives offload on an idle desktop.
 - `--once` and the TUI use the same words for the same quantities.
 - Adding a metric requires a catalog row with Effectiveness / Utility / Correctness. Low+Low and not required by a walkthrough → do not ship.
 

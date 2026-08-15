@@ -24,7 +24,29 @@ HELP = """\
 
 Soryn does **not** compute MFU or tokens/s from these numbers.
 
-**GPM** (SM act, occupancy, Tensor, DRAM) is NVML GPU Performance Metrics. Officially Hopper or newer **if the device supports it** — Soryn probes at runtime and hides the rows when it does not. Offload / transfer / starve insights need **~3 seconds** of consecutive samples at the default 1 s refresh.
+**GPM** (SM act, occupancy, Tensor, DRAM) is NVML GPU Performance Metrics.
+Officially Hopper or newer **if the device supports it** — Soryn probes at
+runtime and hides the rows when it does not. Insights latch on the stabler
+NVML busy/mem-ctrl samples. A diagnosis has to hold for a few seconds
+before it appears; the sentence then stays put (~8 s, and until the
+condition has been gone for a few more) so you can read it. Live
+percentages stay on the GPU cards — the insight text does not rewrite
+mid-sentence.
+
+## Insight journal
+
+Each TUI session writes a journal under `~/.local/share/soryn/insights/`
+(override with `--insight-log DIR`, disable with `--no-insight-log`).
+It records **episodes** — when a diagnosis latched and when it cleared —
+plus the GPU/host numbers at the start, and a “what to tune first”
+ranking. After you quit:
+
+```
+soryn --report
+```
+
+`--log soryn.jsonl` is the raw per-sample dump; the journal is the
+readable after-action review.
 
 ## The offloading signature
 

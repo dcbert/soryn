@@ -123,7 +123,7 @@ Automated:
 - Headless: labels “GPU busy” and “max Gen” appear in the overview renderable (query Static markup / rich text).
 - `--once` contains `(max Gen` when current ≠ max.
 
-Manual (this 5080):
+Manual (GeForce Blackwell workstation):
 
 - [ ] W1 idle desktop: no offload sentence.  
 - [ ] 80×24: one card, table, at least one insight slot, no exception.  

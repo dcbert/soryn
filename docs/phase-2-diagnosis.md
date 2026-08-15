@@ -155,7 +155,7 @@ Replace `(snapshot, previous)`. Implement every rule in [03](03-insights-engine.
 
 ### Help
 
-- Document GPM (“Hopper+ if the device supports it; this card: yes/no from probe”).
+- Document GPM (“Hopper+ if the device supports it; this device: yes/no from probe”).
 - Document hold windows (“offload needs ~3 s at default refresh”).
 
 ---
@@ -183,7 +183,7 @@ Automated — the full table in [03](03-insights-engine.md) §5. Plus:
 - Imbalance false when GPU1 has no shared job.  
 - Overview does not contain the substring `SM act` when `gpm is None`.
 
-Manual (5080):
+Manual (GeForce Blackwell workstation):
 
 - [ ] W1 idle: no offload, no transfer, no link_downshift.  
 - [ ] W2 decode (if a small model is handy): mem-bandwidth language, “looks like”.  

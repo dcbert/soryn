@@ -148,7 +148,7 @@ If GPM C2C metrics (ids 100+) or a Grace CPU+GPU identity appears: show **C2C GB
 - Phase 2 insight tests still pass (hooks must not change predicates).  
 - MIG-off boxes: zero MIG UI chrome.
 
-Manual: only on hardware that has the optional piece (DCGM box, MIG box, running vLLM). The 5080 workstation is **not** a DCGM fail if `--dcgm` degrades.
+Manual: only on hardware that has the optional piece (DCGM box, MIG box, running vLLM). A GeForce workstation is **not** a DCGM fail if `--dcgm` degrades.
 
 ---
 
