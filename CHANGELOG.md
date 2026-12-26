@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Python 3.10, `tomli` is now installed as a dependency, so the config
+  file is read instead of being ignored. Python 3.11+ is unchanged.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
