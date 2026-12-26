@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A config file named by `--config` or `$SORYN_CONFIG` that does not
+  exist, or is not a regular file, now prints a warning with the path on
+  stderr. Soryn still starts with the defaults. No config file at the
+  default place stays silent.
 - `soryn --json` without `--once` now exits with code 2 and says on
   stderr that `--json` needs `--once`, instead of starting the TUI.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
