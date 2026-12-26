@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Python 3.10, `tomli` is now installed as a dependency, so the config
+  file is read instead of being ignored. Python 3.11+ is unchanged.
 - Prometheus export escapes a line break in a label value as `\n`, so a
   GPU name or source with a line break no longer breaks the textfile.
 - A config file named by `--config` or `$SORYN_CONFIG` that does not
