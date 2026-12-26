@@ -31,3 +31,38 @@ def test_bool_coercion(tmp_path: Path) -> None:
     assert cfg.dcgm is True
     assert cfg.dcgm_prof is False
     assert warnings == ()
+
+
+def _load(tmp_path: Path, text: str) -> tuple[Config, tuple[str, ...]]:
+    path = tmp_path / "cfg.toml"
+    path.write_text(text, encoding="utf-8")
+    return load_config(path)
+
+
+def test_zero_interval_warns_and_uses_default(tmp_path: Path) -> None:
+    cfg, warnings = _load(tmp_path, "interval = 0\n")
+    assert cfg.interval == 1.0
+    assert len(warnings) == 1
+    assert "interval" in warnings[0]
+
+
+def test_negative_interval_warns_and_uses_default(tmp_path: Path) -> None:
+    cfg, warnings = _load(tmp_path, "interval = -2.5\n")
+    assert cfg.interval == 1.0
+    assert len(warnings) == 1
+    assert "interval" in warnings[0]
+
+
+def test_zero_history_size_warns_and_uses_default(tmp_path: Path) -> None:
+    cfg, warnings = _load(tmp_path, "history_size = 0\n")
+    assert cfg.history_size == 60
+    assert len(warnings) == 1
+    assert "history_size" in warnings[0]
+
+
+def test_bad_key_does_not_drop_good_key(tmp_path: Path) -> None:
+    cfg, warnings = _load(tmp_path, "interval = 0\nhistory_size = 30\n")
+    assert cfg.interval == 1.0
+    assert cfg.history_size == 30
+    assert len(warnings) == 1
+    assert "interval" in warnings[0]

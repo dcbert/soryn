@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A config file value that soryn refuses (`interval = 0`, a negative
+  `interval`, `history_size = 0`) now gives a warning that names the key
+  and uses the default of that key, instead of a traceback. Other keys
+  still apply.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
