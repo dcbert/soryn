@@ -4,6 +4,8 @@
 
 - `soryn --json` without `--once` now exits with code 2 and says on
   stderr that `--json` needs `--once`, instead of starting the TUI.
+- Process table shows `0 B` for a process that uses 0 bytes of VRAM;
+  `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
   GPM 100 ms samples), stay on screen for a wall-clock dwell (~8 s), use
   a 10 pp Schmitt band so values hovering on a threshold do not flip the
@@ -14,6 +16,8 @@
   reprints the latest so you can rank what to tune after the run.
 - Public-project files: `CONTRIBUTING.md`, `SECURITY.md`, README
   screenshots, Ruff on CI.
+- `format_bytes` moves to the next unit when rounding reaches the unit
+  border, so `1024**2 - 1` shows `1.0 MiB`, not `1024.0 KiB`.
 
 ## 0.1.0 — 2026-08-15
 
