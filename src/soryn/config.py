@@ -97,10 +97,19 @@ def default_insight_dir() -> Path:
 
 
 def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:
-    """Load TOML config. Unknown keys are warned and ignored. Missing file is empty."""
+    """Load TOML config. Unknown keys are warned and ignored.
+
+    A missing file is empty. It is warned about only when the path was chosen
+    explicitly (``path`` or ``$SORYN_CONFIG``), not at the default location.
+    """
+    explicit = path is not None or bool(os.environ.get("SORYN_CONFIG"))
     target = path or default_config_path()
     if not target.is_file():
-        return Config(), ()
+        if not explicit:
+            return Config(), ()
+        if target.exists():
+            return Config(), (f"config path is not a regular file, using defaults: {target}",)
+        return Config(), (f"config file not found, using defaults: {target}",)
     raw = target.read_text(encoding="utf-8")
     data, parse_err = _parse_toml(raw)
     if parse_err:

@@ -24,6 +24,9 @@ def format_bytes(n: int | float | None, *, binary: bool = True, precision: int =
     while value >= step and idx < len(units) - 1:
         value /= step
         idx += 1
+    if idx > 0 and idx < len(units) - 1 and round(value, precision) >= step:
+        value /= step
+        idx += 1
     if idx == 0:
         return f"{int(n)} {units[0]}"
     return f"{value:.{precision}f} {units[idx]}"
