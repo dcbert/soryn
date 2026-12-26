@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Config file values of the wrong type (`history_size = true`,
+  `interval = true`, `history_size = 2.7`, `log_path = 5`, or a number
+  or boolean written as a string such as `dcgm = "true"`) now give a
+  warning that names the key, and the default is used.
 - A config file value that soryn refuses (`interval = 0`, a negative
   `interval`, `history_size = 0`) now gives a warning that names the key
   and uses the default of that key, instead of a traceback. Other keys
