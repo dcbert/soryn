@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prometheus export escapes a line break in a label value as `\n`, so a
+  GPU name or source with a line break no longer breaks the textfile.
 - A config file named by `--config` or `$SORYN_CONFIG` that does not
   exist, or is not a regular file, now prints a warning with the path on
   stderr. Soryn still starts with the defaults. No config file at the
