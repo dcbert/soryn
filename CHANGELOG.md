@@ -14,6 +14,8 @@
   reprints the latest so you can rank what to tune after the run.
 - Public-project files: `CONTRIBUTING.md`, `SECURITY.md`, README
   screenshots, Ruff on CI.
+- `format_bytes` moves to the next unit when rounding reaches the unit
+  border, so `1024**2 - 1` shows `1.0 MiB`, not `1024.0 KiB`.
 
 ## 0.1.0 — 2026-08-15
 
