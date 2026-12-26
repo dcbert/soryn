@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Process table shows `0 B` for a process that uses 0 bytes of VRAM;
+  `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
   GPM 100 ms samples), stay on screen for a wall-clock dwell (~8 s), use
   a 10 pp Schmitt band so values hovering on a threshold do not flip the
