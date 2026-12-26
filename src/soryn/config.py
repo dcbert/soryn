@@ -125,20 +125,28 @@ def merge_config(base: Config, **overrides: object) -> Config:
 
 def _coerce(key: str, value: object) -> object:
     annotation = str(_CONFIG_TYPES.get(key, ""))
-    if "bool" in annotation and not isinstance(value, bool):
-        if isinstance(value, str):
-            lowered = value.strip().lower()
-            if lowered in {"1", "true", "yes", "on"}:
-                return True
-            if lowered in {"0", "false", "no", "off"}:
-                return False
-        raise ValueError(f"expected bool, got {value!r}")
-    if "int" in annotation and "bool" not in annotation and not isinstance(value, bool):
-        return int(value)  # type: ignore[arg-type]
+    if "bool" in annotation:
+        if isinstance(value, bool):
+            return value
+        raise ValueError(f"expected true or false, got {value!r}")
+    if isinstance(value, bool):
+        raise ValueError(f"expected {annotation}, got {value!r}")
+    if "int" in annotation:
+        if isinstance(value, int):
+            return value
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        raise ValueError(f"expected a whole number, got {value!r}")
     if "float" in annotation:
-        return float(value)  # type: ignore[arg-type]
-    if value is None or value == "":
-        return None
+        if isinstance(value, (int, float)):
+            return float(value)
+        raise ValueError(f"expected a number, got {value!r}")
+    if "str" in annotation:
+        if not isinstance(value, str):
+            raise ValueError(f"expected a string, got {value!r}")
+        if value == "" and "None" in annotation:
+            return None
+        return value
     return value
 
 

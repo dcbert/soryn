@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Config file values of the wrong type (`history_size = true`,
+  `interval = true`, `history_size = 2.7`, `log_path = 5`, or a number
+  or boolean written as a string such as `dcgm = "true"`) now give a
+  warning that names the key, and the default is used.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
