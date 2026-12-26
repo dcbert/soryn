@@ -30,7 +30,7 @@ class ProcessTable(DataTable[str]):
         compute_only: bool = False,
     ) -> None:
         self.clear()
-        rows: list[tuple[int, int, str, int, str, float | None]] = []
+        rows: list[tuple[int, int, str, int | None, str, float | None]] = []
         for gpu in snapshot.gpus:
             if gpu_index is not None and gpu.index != gpu_index:
                 continue
@@ -42,19 +42,19 @@ class ProcessTable(DataTable[str]):
                         gpu.index,
                         proc.pid,
                         proc.name,
-                        proc.vram_used_bytes or -1,
+                        proc.vram_used_bytes,
                         proc.kind,
                         proc.sm_util,
                     )
                 )
-        rows.sort(key=lambda r: (-r[3], r[0], r[1]))
+        rows.sort(key=lambda r: (r[3] is None, -(r[3] or 0), r[0], r[1]))
         for gpu_i, pid, name, vram, kind, sm in rows:
             dim = is_desktop_noise(name)
             self.add_row(
                 _cell(str(gpu_i), dim),
                 _cell(str(pid), dim),
                 _cell(name, dim),
-                _cell("—" if vram < 0 else format_bytes(vram), dim),
+                _cell(format_bytes(vram), dim),
                 _cell(kind, dim),
                 _cell("—" if sm is None else format_pct(sm), dim),
                 key=f"{gpu_i}:{pid}:{kind}",
