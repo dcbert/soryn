@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prometheus export escapes a line break in a label value as `\n`, so a
+  GPU name or source with a line break no longer breaks the textfile.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
