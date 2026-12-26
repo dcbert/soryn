@@ -31,3 +31,19 @@ def test_gpu_card_uses_locked_labels() -> None:
     assert "GPU busy" in out
     assert "Mem-ctrl" in out
     assert "max Gen5 x16" in out
+
+
+def test_json_without_once_exits_2_before_monitor(monkeypatch, capsys) -> None:
+    import pytest
+
+    from soryn import main as main_mod
+
+    def fail(*_args, **_kwargs):
+        pytest.fail("must not start before the --json check")
+
+    monkeypatch.setattr(main_mod, "load_config", fail)
+    monkeypatch.setattr(main_mod, "Monitor", fail)
+    assert main_mod.main(["--json"]) == 2
+    captured = capsys.readouterr()
+    assert "--json needs --once" in captured.err
+    assert captured.out == ""
