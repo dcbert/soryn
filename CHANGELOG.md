@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A config file named by `--config` or `$SORYN_CONFIG` that does not
+  exist, or is not a regular file, now prints a warning with the path on
+  stderr. Soryn still starts with the defaults. No config file at the
+  default place stays silent.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
   GPM 100 ms samples), stay on screen for a wall-clock dwell (~8 s), use
   a 10 pp Schmitt band so values hovering on a threshold do not flip the
