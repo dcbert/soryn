@@ -67,6 +67,8 @@ class Config:
 
 _CONFIG_TYPES = {f.name: f.type for f in fields(Config)}
 
+_DEFAULTS = Config()
+
 
 def default_config_path() -> Path:
     override = os.environ.get("SORYN_CONFIG")
@@ -95,10 +97,19 @@ def default_insight_dir() -> Path:
 
 
 def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:
-    """Load TOML config. Unknown keys are warned and ignored. Missing file is empty."""
+    """Load TOML config. Unknown keys are warned and ignored.
+
+    A missing file is empty. It is warned about only when the path was chosen
+    explicitly (``path`` or ``$SORYN_CONFIG``), not at the default location.
+    """
+    explicit = path is not None or bool(os.environ.get("SORYN_CONFIG"))
     target = path or default_config_path()
     if not target.is_file():
-        return Config(), ()
+        if not explicit:
+            return Config(), ()
+        if target.exists():
+            return Config(), (f"config path is not a regular file, using defaults: {target}",)
+        return Config(), (f"config file not found, using defaults: {target}",)
     raw = target.read_text(encoding="utf-8")
     data, parse_err = _parse_toml(raw)
     if parse_err:
@@ -111,9 +122,17 @@ def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:
             warnings.append(f"unknown config key ignored: {key}")
             continue
         try:
-            kwargs[key] = _coerce(key, value)
+            coerced = _coerce(key, value)
         except (TypeError, ValueError) as exc:
             warnings.append(f"invalid {key}: {exc}")
+            continue
+        try:
+            Config(**{key: coerced})
+        except (TypeError, ValueError) as exc:
+            default = getattr(_DEFAULTS, key)
+            warnings.append(f"invalid {key}: {exc}; using default {default}")
+            continue
+        kwargs[key] = coerced
     return Config(**kwargs), tuple(warnings)
 
 
@@ -125,20 +144,28 @@ def merge_config(base: Config, **overrides: object) -> Config:
 
 def _coerce(key: str, value: object) -> object:
     annotation = str(_CONFIG_TYPES.get(key, ""))
-    if "bool" in annotation and not isinstance(value, bool):
-        if isinstance(value, str):
-            lowered = value.strip().lower()
-            if lowered in {"1", "true", "yes", "on"}:
-                return True
-            if lowered in {"0", "false", "no", "off"}:
-                return False
-        raise ValueError(f"expected bool, got {value!r}")
-    if "int" in annotation and "bool" not in annotation and not isinstance(value, bool):
-        return int(value)  # type: ignore[arg-type]
+    if "bool" in annotation:
+        if isinstance(value, bool):
+            return value
+        raise ValueError(f"expected true or false, got {value!r}")
+    if isinstance(value, bool):
+        raise ValueError(f"expected {annotation}, got {value!r}")
+    if "int" in annotation:
+        if isinstance(value, int):
+            return value
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        raise ValueError(f"expected a whole number, got {value!r}")
     if "float" in annotation:
-        return float(value)  # type: ignore[arg-type]
-    if value is None or value == "":
-        return None
+        if isinstance(value, (int, float)):
+            return float(value)
+        raise ValueError(f"expected a number, got {value!r}")
+    if "str" in annotation:
+        if not isinstance(value, str):
+            raise ValueError(f"expected a string, got {value!r}")
+        if value == "" and "None" in annotation:
+            return None
+        return value
     return value
 
 
