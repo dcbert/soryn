@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `soryn --json` without `--once` now exits with code 2 and says on
+  stderr that `--json` needs `--once`, instead of starting the TUI.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
