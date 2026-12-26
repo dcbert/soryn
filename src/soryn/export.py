@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
+import tempfile
 from pathlib import Path
 
 from soryn.models.metrics import Snapshot
@@ -19,7 +22,22 @@ def append_jsonl(path: str | Path, snapshot: Snapshot) -> None:
 def write_prom(path: str | Path, snapshot: Snapshot) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_prom(snapshot), encoding="utf-8")
+    try:
+        mode = stat.S_IMODE(target.stat().st_mode)
+    except FileNotFoundError:
+        mode = 0o644
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
+    )
+    try:
+        # mkstemp creates the file as 0600; a collector running as another user must read it.
+        os.fchmod(fd, mode)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(render_prom(snapshot))
+        os.replace(tmp_name, target)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
 
 
 def render_prom(snapshot: Snapshot) -> str:

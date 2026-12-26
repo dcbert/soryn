@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `--prom-file` is now written to a unique hidden `.<name>.*.tmp` file in
+  the same folder and then renamed, so a textfile collector never reads an
+  empty or partial file. An existing file keeps its permissions; a new one
+  is `0644`.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
