@@ -99,7 +99,13 @@ def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:
     target = path or default_config_path()
     if not target.is_file():
         return Config(), ()
-    raw = target.read_text(encoding="utf-8")
+    try:
+        raw = target.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        return Config(), (f"config file {target} is not valid UTF-8 ({exc.reason}); using defaults",)
+    except OSError as exc:
+        reason = exc.strerror or exc.__class__.__name__
+        return Config(), (f"cannot read config file {target}: {reason}; using defaults",)
     data, parse_err = _parse_toml(raw)
     if parse_err:
         return Config(), (parse_err,)

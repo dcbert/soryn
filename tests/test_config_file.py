@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from soryn.config import Config, load_config, merge_config
 
 
@@ -31,3 +33,30 @@ def test_bool_coercion(tmp_path: Path) -> None:
     assert cfg.dcgm is True
     assert cfg.dcgm_prof is False
     assert warnings == ()
+
+
+def test_non_utf8_config_warns_and_uses_defaults(tmp_path: Path) -> None:
+    path = tmp_path / "cfg.toml"
+    path.write_bytes(b'theme = "\xe9"\n')
+    cfg, warnings = load_config(path)
+    assert cfg == Config()
+    assert len(warnings) == 1
+    assert str(path) in warnings[0]
+    assert "UTF-8" in warnings[0]
+
+
+def test_unreadable_config_warns_and_uses_defaults(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "cfg.toml"
+    path.write_text('interval = 0.5\n', encoding="utf-8")
+
+    def deny(self: Path, *args: object, **kwargs: object) -> str:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(Path, "read_text", deny)
+    cfg, warnings = load_config(path)
+    assert cfg == Config()
+    assert len(warnings) == 1
+    assert str(path) in warnings[0]
+    assert "Permission denied" in warnings[0]

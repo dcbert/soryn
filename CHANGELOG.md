@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A config file that is not UTF-8 or cannot be read now gives a warning
+  that names the file, and Soryn starts with the defaults instead of
+  stopping with a traceback.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
