@@ -111,6 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.json and not args.once:
+        print("soryn: --json needs --once", file=sys.stderr)
+        return 2
     base, warnings = load_config(Path(args.config_path) if args.config_path else None)
     for warning in warnings:
         print(f"soryn: {warning}", file=sys.stderr)
