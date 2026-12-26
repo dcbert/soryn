@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `soryn --json` without `--once` now exits with code 2 and says on
+  stderr that `--json` needs `--once`, instead of starting the TUI.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
   GPM 100 ms samples), stay on screen for a wall-clock dwell (~8 s), use
   a 10 pp Schmitt band so values hovering on a threshold do not flip the
