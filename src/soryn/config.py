@@ -67,6 +67,8 @@ class Config:
 
 _CONFIG_TYPES = {f.name: f.type for f in fields(Config)}
 
+_DEFAULTS = Config()
+
 
 def default_config_path() -> Path:
     override = os.environ.get("SORYN_CONFIG")
@@ -120,9 +122,17 @@ def load_config(path: Path | None = None) -> tuple[Config, tuple[str, ...]]:
             warnings.append(f"unknown config key ignored: {key}")
             continue
         try:
-            kwargs[key] = _coerce(key, value)
+            coerced = _coerce(key, value)
         except (TypeError, ValueError) as exc:
             warnings.append(f"invalid {key}: {exc}")
+            continue
+        try:
+            Config(**{key: coerced})
+        except (TypeError, ValueError) as exc:
+            default = getattr(_DEFAULTS, key)
+            warnings.append(f"invalid {key}: {exc}; using default {default}")
+            continue
+        kwargs[key] = coerced
     return Config(**kwargs), tuple(warnings)
 
 

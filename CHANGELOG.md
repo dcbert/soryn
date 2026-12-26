@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A config file value that soryn refuses (`interval = 0`, a negative
+  `interval`, `history_size = 0`) now gives a warning that names the key
+  and uses the default of that key, instead of a traceback. Other keys
+  still apply.
 - On Python 3.10, `tomli` is now installed as a dependency, so the config
   file is read instead of being ignored. Python 3.11+ is unchanged.
 - Prometheus export escapes a line break in a label value as `\n`, so a
