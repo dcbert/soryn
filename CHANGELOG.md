@@ -4,6 +4,14 @@
 
 - On Python 3.10, `tomli` is now installed as a dependency, so the config
   file is read instead of being ignored. Python 3.11+ is unchanged.
+- Prometheus export escapes a line break in a label value as `\n`, so a
+  GPU name or source with a line break no longer breaks the textfile.
+- A config file named by `--config` or `$SORYN_CONFIG` that does not
+  exist, or is not a regular file, now prints a warning with the path on
+  stderr. Soryn still starts with the defaults. No config file at the
+  default place stays silent.
+- `soryn --json` without `--once` now exits with code 2 and says on
+  stderr that `--json` needs `--once`, instead of starting the TUI.
 - Process table shows `0 B` for a process that uses 0 bytes of VRAM;
   `—` now means only "unknown", and unknown rows still sort last.
 - Insights no longer flicker: they latch on NVML busy/mem-ctrl (not noisy
@@ -16,6 +24,8 @@
   reprints the latest so you can rank what to tune after the run.
 - Public-project files: `CONTRIBUTING.md`, `SECURITY.md`, README
   screenshots, Ruff on CI.
+- `format_bytes` moves to the next unit when rounding reaches the unit
+  border, so `1024**2 - 1` shows `1.0 MiB`, not `1024.0 KiB`.
 
 ## 0.1.0 — 2026-08-15
 

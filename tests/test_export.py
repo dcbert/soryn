@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from soryn.export import append_jsonl, render_prom, write_prom
+from soryn.export import _escape, append_jsonl, render_prom, write_prom
 from soryn.models.metrics import AppMetrics
 from tests.conftest import make_snapshot
 
@@ -37,3 +37,24 @@ def test_write_prom(tmp_path: Path) -> None:
     write_prom(path, make_snapshot())
     assert path.is_file()
     assert "soryn_gpu_count" in path.read_text(encoding="utf-8")
+
+
+def test_escape_backslash() -> None:
+    assert _escape("a\\b") == "a\\\\b"
+
+
+def test_escape_double_quote() -> None:
+    assert _escape('a"b') == 'a\\"b'
+
+
+def test_escape_line_break() -> None:
+    assert _escape("a\nb") == "a\\nb"
+
+
+def test_escape_all_three() -> None:
+    assert _escape('\\"\n') == '\\\\\\"\\n'
+
+
+def test_escape_literal_backslash_n_differs_from_line_break() -> None:
+    assert _escape("a\\nb") == "a\\\\nb"
+    assert _escape("a\\nb") != _escape("a\nb")
