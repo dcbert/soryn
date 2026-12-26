@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `--prom-file` is now written to a unique hidden `.<name>.*.tmp` file in
+  the same folder and then renamed, so a textfile collector never reads an
+  empty or partial file. An existing file keeps its permissions; a new one
+  is `0644`.
 - Config file values of the wrong type (`history_size = true`,
   `interval = true`, `history_size = 2.7`, `log_path = 5`, or a number
   or boolean written as a string such as `dcgm = "true"`) now give a
