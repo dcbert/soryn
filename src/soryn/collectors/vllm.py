@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 import urllib.request
 from typing import Any
@@ -74,6 +75,7 @@ class VllmCollector(Collector):
             metrics.tokens_per_s is None
             and metrics.running is None
             and metrics.waiting is None
+            and metrics.prompt_tokens_total is None
             and metrics.generation_tokens_total is None
         ):
             return None, (CollectionError("vllm", "no recognised vLLM metrics in /metrics"),)
@@ -95,16 +97,18 @@ def _parse_prom(text: str) -> dict[str, float]:
             continue
         if "{" in line:
             name = line.split("{", 1)[0].strip()
-            rest = line.rsplit("}", 1)[-1].strip()
+            fields = line.rsplit("}", 1)[-1].split()
         else:
-            parts = line.split()
-            if len(parts) < 2:
-                continue
-            name, rest = parts[0], parts[-1]
+            name, *fields = line.split()
+        if not fields:
+            continue
         try:
-            out[name] = float(rest)
+            # A sample can have a timestamp after its value.
+            value = float(fields[0])
         except ValueError:
             continue
+        if math.isfinite(value):
+            out[name] = value
     return out
 
 
