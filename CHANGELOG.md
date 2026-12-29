@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Ignore non-finite vLLM samples without losing valid metrics from the same
+  scrape or replacing the last usable generation counter.
+
 - Config file values of the wrong type (`history_size = true`,
   `interval = true`, `history_size = 2.7`, `log_path = 5`, or a number
   or boolean written as a string such as `dcgm = "true"`) now give a
